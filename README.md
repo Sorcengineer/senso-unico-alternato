@@ -2,7 +2,7 @@
 
 🇬🇧 [English](#english) · 🇮🇹 [Italiano](#italiano)
 
-**▶ Live demo:** https://Sorcengineer/.github.io/senso-unico-alternato/
+**▶ Live demo:** https://sorcengineer.github.io/senso-unico-alternato/
 
 ---
 
@@ -84,7 +84,7 @@ Lo sketch viene convertito in JavaScript, non compilato. Non sono supportati `st
 
 ## Credits
 
-Created by **Wizgineer**. Developed with the assistance of Claude (Anthropic). Independent project, not affiliated with or endorsed by Anthropic.
+Created by **Sorcengineer**. Developed with the assistance of Claude (Anthropic). Independent project, not affiliated with or endorsed by Anthropic.
 
 Sviluppato con l'assistenza di Claude (Anthropic). Progetto indipendente, non affiliato né approvato da Anthropic.
 
