@@ -2,7 +2,7 @@
 
 🇬🇧 [English](#english) · 🇮🇹 [Italiano](#italiano)
 
-**▶ Live demo:** https://Sorcengineer.github.io/senso-unico-alternato/
+**▶ Live demo:** https://wizgineer.github.io/senso-unico-alternato/
 
 ---
 
@@ -15,12 +15,13 @@ Paste an Arduino sketch, press **Run**, and watch what happens: cars arrive, que
 ### Features
 
 - Runs real Arduino (C++) sketches: `digitalWrite`, `delay`, `millis`, `#define`, constants, functions, arrays, `switch`, `Serial`
-- 6 LEDs (red / yellow / green for each side), with automatic pin detection from variable names
+- 6 LEDs (red / yellow / green for each side): pins are chosen in the settings panel (0–3 excluded)
 - Realistic traffic: safe following distance, gradual start on green, braking before the stop line
 - Adjustable traffic density and a share of drivers who **run the red light**
 - Collisions are split into *caused by the light cycle* and *caused by red-light runners*
 - LED timing diagram, like a logic analyzer
-- Repeatable traffic (random seed), so different sketches can be compared fairly
+- Same traffic for every run, so different sketches can be compared fairly
+- Simulations of 6, 12 or 24 hours, with a scrollable LED timing diagram
 - Single HTML file: works offline, no installation
 
 ### Default scenario
@@ -52,12 +53,13 @@ Si incolla uno sketch Arduino, si preme **Esegui** e si osserva cosa succede: le
 ### Funzioni
 
 - Esegue sketch Arduino (C++): `digitalWrite`, `delay`, `millis`, `#define`, costanti, funzioni, array, `switch`, `Serial`
-- 6 LED (rosso / giallo / verde per lato), con riconoscimento automatico dei pin dai nomi delle variabili
+- 6 LED (rosso / giallo / verde per lato): i pin si scelgono nel pannello Impostazioni (esclusi 0–3)
 - Traffico realistico: distanza di sicurezza, partenza graduale al verde, frenata prima della linea
 - Densità del traffico regolabile e una percentuale di automobilisti che **passano col rosso**
 - Scontri divisi tra *colpa del ciclo semaforico* e *colpa di chi passa col rosso*
 - Cronogramma dei LED, come un analizzatore logico
-- Traffico ripetibile (seme casuale), per confrontare codici diversi alle stesse condizioni
+- Traffico identico a ogni prova, per confrontare codici diversi alle stesse condizioni
+- Simulazioni di 6, 12 o 24 ore, con cronogramma dei LED da scorrere
 - Un solo file HTML: funziona anche offline, senza installare nulla
 
 ### Scenario predefinito

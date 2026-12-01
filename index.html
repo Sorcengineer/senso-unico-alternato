@@ -96,7 +96,13 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
 .kv div{background:var(--chip);border-radius:6px;padding:8px 10px}
 .kv span{display:block;font-size:12px;color:var(--muted)}
 .kv b{font:600 18px var(--f-display);font-variant-numeric:tabular-nums}
-#chrono{width:100%;height:190px;display:block}
+#chrono{width:100%;height:190px;display:block;cursor:grab;touch-action:pan-y}
+#chrono:active{cursor:grabbing}
+.chscroll{overflow-x:auto;overflow-y:hidden;height:16px;margin-left:44px;margin-right:8px;background:var(--chip);border-radius:8px;scrollbar-width:thin;scrollbar-color:var(--muted) var(--chip)}
+.chscroll::-webkit-scrollbar{height:12px}.chscroll::-webkit-scrollbar-track{background:var(--chip);border-radius:8px}.chscroll::-webkit-scrollbar-thumb{background:var(--muted);border-radius:8px}
+.chscroll div{height:1px}
+.chtools{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-left:auto}
+.tile small{display:block;font-size:11.5px;color:var(--muted);line-height:1.3;margin-top:2px}
 .pins{display:grid;grid-template-columns:auto repeat(3,1fr);gap:6px 10px;align-items:center;font-size:14px}
 .pins .h{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:14px}
@@ -167,7 +173,7 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
     <button class="btn" id="restart" data-i18n="btn.restart">↺ Ricomincia</button>
     <button class="btn" id="skip" data-i18n="btn.skip">⏭ Vai alla fine</button>
     <label class="inl"><span data-i18n="speed">Velocità</span>
-      <select id="speed"><option value="1">1×</option><option value="5">5×</option><option value="10" selected>10×</option><option value="30">30×</option><option value="60">60×</option></select>
+      <select id="speed"><option value="1">1×</option><option value="10">10×</option><option value="30" selected>30×</option><option value="60">60×</option><option value="120">120×</option><option value="300">300×</option><option value="600">600×</option></select>
     </label>
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
   </div>
@@ -175,7 +181,7 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
   <div class="tiles">
     <div class="tile"><span data-i18n="tile.pa">Passati da A → B</span><strong id="s-pa">0</strong></div>
     <div class="tile"><span data-i18n="tile.pb">Passati da B → A</span><strong id="s-pb">0</strong></div>
-    <div class="tile"><span data-i18n="tile.wait">Attesa media</span><strong id="s-wait">–</strong></div>
+    <div class="tile"><span data-i18n="tile.wait">Attesa media al semaforo</span><strong id="s-wait">–</strong><small data-i18n="tile.waitSub">tempo medio che un'auto resta ferma in coda prima di entrare sul ponte</small></div>
     <div class="tile"><span data-i18n="tile.q">Coda massima</span><strong id="s-q">0</strong></div>
     <div class="tile" id="t-cc"><span data-i18n="tile.cc">Scontri per il ciclo</span><strong id="s-cc">0</strong></div>
     <div class="tile" id="t-cr"><span data-i18n="tile.cr">Scontri per il rosso</span><strong id="s-cr">0</strong></div>
@@ -204,12 +210,15 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
 
     <div class="col">
       <div class="panel">
-        <h2 data-i18n="chrono.h">Cronogramma dei LED</h2>
+        <h2><span data-i18n="chrono.h">Cronogramma dei LED</span>
+          <label class="chtools"><span data-i18n="chrono.win">Finestra</span>
+            <select id="chwin"><option value="600">10 min</option><option value="1800" selected>30 min</option><option value="3600">1 h</option><option value="10800">3 h</option><option value="21600">6 h</option><option value="0" data-i18n="chrono.all">tutto</option></select></label></h2>
         <canvas id="chrono" data-i18n-aria="aria.chrono" aria-label="Cronogramma accensione LED"></canvas>
-        <p class="note" data-i18n-html="chrono.note">Le bande tratteggiate sono le fasi di <b>tutto rosso</b>, quando entrambi i semafori sono rossi.</p>
+        <div class="chscroll" id="chscroll"><div id="chspace"></div></div>
+        <p class="note" data-i18n-html="chrono.note">Le bande tratteggiate sono le fasi di <b>tutto rosso</b>, quando entrambi i semafori sono rossi. I triangoli rossi in alto segnano gli scontri. Scorri con la barra sotto il grafico o trascinando il grafico.</p>
       </div>
       <div class="panel">
-        <h2><span data-i18n="set.h">Impostazioni</span> <span class="sp"></span><button class="btn" id="detect" style="font-size:13px;padding:5px 10px" data-i18n="set.detect">Rileva pin dal codice</button></h2>
+        <h2><span data-i18n="set.h">Impostazioni</span></h2>
         <div class="pins" id="pins">
           <span></span><span class="h" data-i18n="pin.r">Rosso</span><span class="h" data-i18n="pin.y">Giallo</span><span class="h" data-i18n="pin.g">Verde</span>
           <b>A</b><select id="pin-Ar"></select><select id="pin-Ay"></select><select id="pin-Ag"></select>
@@ -219,17 +228,15 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
           <label><span data-i18n="set.scale">Scala dei tempi nel codice</span>
             <select id="scale"><option value="1" data-i18n="sc1">1 s nel codice = 1 s reale</option><option value="10" data-i18n="sc10">1 s nel codice = 10 s reali (1:10)</option><option value="60" data-i18n="sc60">1 s nel codice = 1 min reale (1:60)</option></select></label>
           <label><span data-i18n="set.dur">Durata simulazione</span>
-            <select id="dur"><option value="10" data-i18n="dur10">10 minuti</option><option value="20" selected data-i18n="dur20">20 minuti</option><option value="30" data-i18n="dur30">30 minuti</option><option value="60" data-i18n="dur60">60 minuti</option></select></label>
+            <select id="dur"><option value="6" data-i18n="dur6">6 ore</option><option value="12" data-i18n="dur12">12 ore</option><option value="24" selected data-i18n="dur24">24 ore</option></select></label>
           <label><span><span data-i18n="set.rate">Veicoli in arrivo per lato:</span> <output id="o-rate">2</output>/min</span>
             <input type="range" id="rate" min="0.5" max="6" step="0.5" value="2"></label>
           <label><span><span data-i18n="set.red">Chi passa col rosso:</span> <output id="o-red">10</output>%</span>
             <input type="range" id="red" min="0" max="30" step="1" value="10"></label>
           <label><span data-i18n="set.vmode">Velocità dei veicoli</span>
             <select id="vmode"><option value="30" data-i18n="v30">Tutti a 30 km/h</option><option value="20" data-i18n="v20">Variabile 20–30 km/h</option></select></label>
-          <label><span data-i18n="set.seed">Traffico (seme casuale)</span>
-            <input type="number" id="seed" value="7" min="1" max="9999"></label>
         </div>
-        <p class="note" data-i18n-html="set.note">Con lo stesso seme il traffico è identico per tutti: così i codici degli studenti si confrontano a parità di condizioni. Dopo una modifica premi di nuovo <b>Esegui il codice</b>.</p>
+        <p class="note" data-i18n-html="set.note">Imposta i pin usati nello sketch: i pin 0 e 1 (RX, TX) e 2 e 3 (interrupt) sono riservati. Il traffico è lo stesso per tutti, così i codici si confrontano a parità di condizioni. Dopo una modifica premi di nuovo <b>Esegui il codice</b>.</p>
       </div>
     </div>
   </div>
@@ -252,17 +259,17 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
         <text x="548" y="44" font-family="Barlow Condensed, sans-serif" font-size="18" font-weight="700" fill="var(--ink)">B</text>
         <path d="M150 150 H490" stroke="var(--ink)" stroke-width="1.5"/><path d="M150 144 V156 M490 144 V156" stroke="var(--ink)" stroke-width="1.5"/>
         <text x="320" y="166" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-size="16" font-weight="600" fill="var(--ink)">1 km</text>
-        <circle cx="320" cy="28" r="18" fill="#fff" stroke="#C4302A" stroke-width="4"/><text x="320" y="35" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" fill="#1D2228">30</text>
+        <rect x="58.5" y="152" width="3" height="16" fill="var(--rail)"/><circle cx="60" cy="140" r="13" fill="#fff" stroke="#C4302A" stroke-width="3.5"/><text x="60" y="146" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15" fill="#1D2228">30</text><rect x="583.5" y="50" width="3" height="10" fill="var(--rail)"/><circle cx="585" cy="38" r="13" fill="#fff" stroke="#C4302A" stroke-width="3.5"/><text x="585" y="44" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15" fill="#1D2228">30</text>
       </svg>
     </div>
 
     <h3>Materiale</h3>
     <p>Tinkercad Circuits · Arduino Uno R3 · 6 LED (2 rossi, 2 gialli, 2 verdi) · 6 resistori · breadboard e cavi.</p>
-    <p><b>Collegamenti obbligatori</b> (servono per provare il codice in classe nel simulatore):</p>
+    <p><b>Collegamenti:</b> scegli tu i pin digitali per i 6 LED. Non usare i pin <b>0, 1, 2 e 3</b>: 0 e 1 servono alla comunicazione seriale (RX, TX), 2 e 3 agli interrupt. Scrivi i pin che hai scelto nella tabella e nel codice, con <code>#define</code> o <code>const int</code>.</p>
     <div class="tw"><table>
       <tr><th></th><th><span class="dot" style="background:var(--led-r)"></span>Rosso</th><th><span class="dot" style="background:var(--led-y)"></span>Giallo</th><th><span class="dot" style="background:var(--led-g)"></span>Verde</th></tr>
-      <tr><th>Semaforo A</th><td>pin 13</td><td>pin 12</td><td>pin 11</td></tr>
-      <tr><th>Semaforo B</th><td>pin 10</td><td>pin 9</td><td>pin 8</td></tr>
+      <tr><th>Semaforo A</th><td>pin ____</td><td>pin ____</td><td>pin ____</td></tr>
+      <tr><th>Semaforo B</th><td>pin ____</td><td>pin ____</td><td>pin ____</td></tr>
     </table></div>
 
     <h3>Parte 1 · Calcoli</h3>
@@ -291,7 +298,7 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
 
     <h3>Parte 3 · Tinkercad</h3>
     <ol start="7">
-      <li>Realizza il circuito rispettando i pin della tabella.</li>
+      <li>Realizza il circuito con i pin che hai scelto.</li>
       <li>Scrivi lo sketch: usa <code>#define</code> (o costanti) per i pin, <code>pinMode()</code> in <code>setup()</code> e il ciclo in <code>loop()</code> con <code>digitalWrite()</code> e <code>delay()</code>. Chi vuole può usare <code>millis()</code>.</li>
       <li>Puoi usare i tempi reali oppure ridurli di 10 volte per provare più in fretta. In quel caso scrivi nella prima riga del codice il commento <code>// SCALA 1:10</code>.</li>
     </ol>
@@ -320,17 +327,17 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
         <text x="548" y="44" font-family="Barlow Condensed, sans-serif" font-size="18" font-weight="700" fill="var(--ink)">B</text>
         <path d="M150 150 H490" stroke="var(--ink)" stroke-width="1.5"/><path d="M150 144 V156 M490 144 V156" stroke="var(--ink)" stroke-width="1.5"/>
         <text x="320" y="166" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-size="16" font-weight="600" fill="var(--ink)">1 km</text>
-        <circle cx="320" cy="28" r="18" fill="#fff" stroke="#C4302A" stroke-width="4"/><text x="320" y="35" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" fill="#1D2228">30</text>
+        <rect x="58.5" y="152" width="3" height="16" fill="var(--rail)"/><circle cx="60" cy="140" r="13" fill="#fff" stroke="#C4302A" stroke-width="3.5"/><text x="60" y="146" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15" fill="#1D2228">30</text><rect x="583.5" y="50" width="3" height="10" fill="var(--rail)"/><circle cx="585" cy="38" r="13" fill="#fff" stroke="#C4302A" stroke-width="3.5"/><text x="585" y="44" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15" fill="#1D2228">30</text>
       </svg>
     </div>
 
     <h3>Materials</h3>
     <p>Tinkercad Circuits · Arduino Uno R3 · 6 LEDs (2 red, 2 yellow, 2 green) · 6 resistors · breadboard and wires.</p>
-    <p><b>Required connections</b> (needed to test your code in class with the simulator):</p>
+    <p><b>Connections:</b> choose the digital pins for the 6 LEDs yourself. Do not use pins <b>0, 1, 2 and 3</b>: 0 and 1 are used for serial communication (RX, TX), 2 and 3 for interrupts. Write the pins you chose in the table and in your code, with <code>#define</code> or <code>const int</code>.</p>
     <div class="tw"><table>
       <tr><th></th><th><span class="dot" style="background:var(--led-r)"></span>Red</th><th><span class="dot" style="background:var(--led-y)"></span>Yellow</th><th><span class="dot" style="background:var(--led-g)"></span>Green</th></tr>
-      <tr><th>Light A</th><td>pin 13</td><td>pin 12</td><td>pin 11</td></tr>
-      <tr><th>Light B</th><td>pin 10</td><td>pin 9</td><td>pin 8</td></tr>
+      <tr><th>Light A</th><td>pin ____</td><td>pin ____</td><td>pin ____</td></tr>
+      <tr><th>Light B</th><td>pin ____</td><td>pin ____</td><td>pin ____</td></tr>
     </table></div>
 
     <h3>Part 1 · Calculations</h3>
@@ -359,7 +366,7 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
 
     <h3>Part 3 · Tinkercad</h3>
     <ol start="7">
-      <li>Build the circuit using the pins in the table.</li>
+      <li>Build the circuit with the pins you chose.</li>
       <li>Write the sketch: use <code>#define</code> (or constants) for the pins, <code>pinMode()</code> in <code>setup()</code> and the cycle in <code>loop()</code> with <code>digitalWrite()</code> and <code>delay()</code>. If you like, you can use <code>millis()</code>.</li>
       <li>You can use real durations or make them 10 times shorter to test faster. In that case, write the comment <code>// SCALE 1:10</code> on the first line of your code.</li>
     </ol>
@@ -383,6 +390,7 @@ const BRIDGE = 1000, APP = 60, EXIT = 60, VAPP = 30 / 3.6, DT = 0.1;
 /* Distanze realistiche: auto lunga 4,5 m, 2,5 m di spazio da ferme, distanza di sicurezza di 3 secondi in marcia
    (a 30 km/h: 4,5 + 2,5 + 25 = 32 m tra un muso e l'altro). Partenza graduale e frenata dolce. */
 const LEN = 4.5, S0 = 2.5, HW = 3.0, ACC = 1.5, DEC = 3.0;
+const QMAX = 60; // oltre questa coda le auto rinunciano (evita code infinite se i semafori non funzionano)
 const ROLES = ['Ar','Ay','Ag','Br','By','Bg'];
 
 /* ---------- Esempi ---------- */
@@ -487,22 +495,22 @@ it:{
  'hdr.title':'Senso Unico Alternato','hdr.sub':'Ponte di 1 km · una corsia · due semafori comandati da Arduino',
  'tab.sim':'Simulatore','tab.hw':'Consegna','aria.road':'Simulazione del ponte con i veicoli','led.A':'Semaforo A','led.B':'Semaforo B',
  'clock':'tempo reale simulato','btn.run':'▶ Esegui il codice','btn.pause':'❚❚ Pausa','btn.resume':'▶ Riprendi','btn.restart':'↺ Ricomincia','btn.skip':'⏭ Vai alla fine','speed':'Velocità',
- 'tile.pa':'Passati da A → B','tile.pb':'Passati da B → A','tile.wait':'Attesa media','tile.q':'Coda massima','tile.cc':'Scontri per il ciclo','tile.cr':'Scontri per il rosso','tile.run':'Passaggi col rosso',
+ 'tile.pa':'Passati da A → B','tile.pb':'Passati da B → A','tile.wait':'Attesa media al semaforo','tile.waitSub':'tempo medio che un\'auto resta ferma in coda prima di entrare sul ponte','tile.q':'Coda massima','tile.cc':'Scontri per il ciclo','tile.cr':'Scontri per il rosso','tile.run':'Passaggi col rosso',
  'code.h':'Codice dello studente','aria.example':'Carica un esempio','ex.load':'Carica esempio…','ex.wrong':'Esempio con errore (1:10)','ex.ok':'Soluzione base (tempi reali)','ex.millis':'Versione avanzata con millis() (1:10)',
  'aria.code':'Codice Arduino','code.note':'Incolla lo sketch così com\'è da Tinkercad e premi <b>Esegui il codice</b>. Se nella prima riga c\'è il commento <code>// SCALA 1:10</code> la scala dei tempi si imposta da sola.',
  'code.js':'Mostra il codice convertito (per capire gli errori)','chrono.h':'Cronogramma dei LED','aria.chrono':'Cronogramma accensione LED',
- 'chrono.note':'Le bande tratteggiate sono le fasi di <b>tutto rosso</b>, quando entrambi i semafori sono rossi.',
+ 'chrono.note':'Le bande tratteggiate sono le fasi di <b>tutto rosso</b>, quando entrambi i semafori sono rossi. I triangoli rossi in alto segnano gli scontri. Scorri con la barra sotto il grafico o trascinando il grafico.','chrono.win':'Finestra','chrono.all':'tutto',
  'set.h':'Impostazioni','set.detect':'Rileva pin dal codice','pin.r':'Rosso','pin.y':'Giallo','pin.g':'Verde',
  'set.scale':'Scala dei tempi nel codice','sc1':'1 s nel codice = 1 s reale','sc10':'1 s nel codice = 10 s reali (1:10)','sc60':'1 s nel codice = 1 min reale (1:60)',
- 'set.dur':'Durata simulazione','dur10':'10 minuti','dur20':'20 minuti','dur30':'30 minuti','dur60':'60 minuti',
+ 'set.dur':'Durata simulazione','dur6':'6 ore','dur12':'12 ore','dur24':'24 ore',
  'set.rate':'Veicoli in arrivo per lato:','set.red':'Chi passa col rosso:','set.vmode':'Velocità dei veicoli','v30':'Tutti a 30 km/h','v20':'Variabile 20–30 km/h','set.seed':'Traffico (seme casuale)',
- 'set.note':'Con lo stesso seme il traffico è identico per tutti: così i codici degli studenti si confrontano a parità di condizioni. Dopo una modifica premi di nuovo <b>Esegui il codice</b>.',
+ 'set.note':'Imposta i pin usati nello sketch: i pin 0 e 1 (RX, TX) e 2 e 3 (interrupt) sono riservati. Il traffico è lo stesso per tutti, così i codici si confrontano a parità di condizioni. Dopo una modifica premi di nuovo <b>Esegui il codice</b>.',
  'err.loop':'Il programma esegue troppe operazioni senza far passare il tempo: c\'è forse un ciclo infinito senza delay()?',
  'err.syntax':'Errore di sintassi: {m}. Controlla parentesi graffe, punti e virgola e nomi delle variabili.',
  'err.nofn':'Non trovo le funzioni setup() e loop().','err.run':'Errore durante l\'esecuzione: {m}',
  'log.scale':'Scala dei tempi impostata a 1:{n} dal commento nel codice.','log.scaleNo':'Scala 1:{n} non disponibile: scegli la scala a mano.',
  'log.pins':'Pin rilevati dai nomi nel codice: A {a}, B {b}.','log.pinsPart':'Rilevati {n} pin su 6 dai nomi: controlla le impostazioni.',
- 'log.ledoff':'I LED dei semafori non si accendono mai. Controlla che i pin nel codice corrispondano a quelli nelle Impostazioni.',
+ 'log.ledoff':'I LED dei semafori non si accendono mai. Controlla che i pin nelle Impostazioni corrispondano a quelli del codice.',
  'log.crash':'{t}  Scontro frontale a {x} m da A ({n} veicoli bloccati sul ponte) — ','log.crashCycle':'entrambi entrati regolarmente: il ciclo non lascia sgomberare il ponte.','log.crashRed':'un veicolo è entrato col rosso.',
  'log.end':'Fine simulazione.',
  'v.code':'⚠ Il codice non funziona. Guarda la console per i dettagli.','v.led':'⚠ I LED dei semafori non si accendono mai. Guarda la console per i dettagli.',
@@ -515,16 +523,16 @@ en:{
  'hdr.title':'Alternating One-Way','hdr.sub':'1 km bridge · one lane · two traffic lights driven by Arduino',
  'tab.sim':'Simulator','tab.hw':'Assignment','aria.road':'Simulation of the bridge with vehicles','led.A':'Light A','led.B':'Light B',
  'clock':'simulated real time','btn.run':'▶ Run code','btn.pause':'❚❚ Pause','btn.resume':'▶ Resume','btn.restart':'↺ Restart','btn.skip':'⏭ Skip to end','speed':'Speed',
- 'tile.pa':'Crossed A → B','tile.pb':'Crossed B → A','tile.wait':'Average wait','tile.q':'Longest queue','tile.cc':'Crashes: light cycle','tile.cr':'Crashes: red-light','tile.run':'Red-light runners',
+ 'tile.pa':'Crossed A → B','tile.pb':'Crossed B → A','tile.wait':'Average wait at the light','tile.waitSub':'average time a car stands still in the queue before entering the bridge','tile.q':'Longest queue','tile.cc':'Crashes: light cycle','tile.cr':'Crashes: red-light','tile.run':'Red-light runners',
  'code.h':'Student code','aria.example':'Load an example','ex.load':'Load example…','ex.wrong':'Example with a bug (1:10)','ex.ok':'Basic solution (real time)','ex.millis':'Advanced version with millis() (1:10)',
  'aria.code':'Arduino code','code.note':'Paste the sketch as it is from Tinkercad and press <b>Run code</b>. If the first line has the comment <code>// SCALE 1:10</code>, the time scale is set automatically.',
  'code.js':'Show the translated code (to understand errors)','chrono.h':'LED timing diagram','aria.chrono':'LED on/off timing diagram',
- 'chrono.note':'Hatched bands are the <b>all red</b> phases, when both lights are red.',
+ 'chrono.note':'Hatched bands are the <b>all red</b> phases, when both lights are red. Red triangles at the top mark crashes. Scroll with the bar below the chart or by dragging the chart.','chrono.win':'Window','chrono.all':'all',
  'set.h':'Settings','set.detect':'Detect pins from code','pin.r':'Red','pin.y':'Yellow','pin.g':'Green',
  'set.scale':'Time scale in the code','sc1':'1 s in code = 1 s real','sc10':'1 s in code = 10 s real (1:10)','sc60':'1 s in code = 1 min real (1:60)',
- 'set.dur':'Simulation length','dur10':'10 minutes','dur20':'20 minutes','dur30':'30 minutes','dur60':'60 minutes',
+ 'set.dur':'Simulation length','dur6':'6 hours','dur12':'12 hours','dur24':'24 hours',
  'set.rate':'Vehicles arriving per side:','set.red':'Red-light runners:','set.vmode':'Vehicle speed','v30':'All at 30 km/h','v20':'Mixed 20–30 km/h','set.seed':'Traffic (random seed)',
- 'set.note':'With the same seed the traffic is identical for everyone, so different sketches are compared under the same conditions. After a change, press <b>Run code</b> again.',
+ 'set.note':'Set the pins used in the sketch: pins 0 and 1 (RX, TX) and 2 and 3 (interrupts) are reserved. The traffic is the same for everyone, so sketches are compared under the same conditions. After a change, press <b>Run code</b> again.',
  'err.loop':'The program runs too many operations without letting time pass: is there an infinite loop without delay()?',
  'err.syntax':'Syntax error: {m}. Check braces, semicolons and variable names.',
  'err.nofn':'Cannot find the setup() and loop() functions.','err.run':'Runtime error: {m}',
@@ -584,7 +592,7 @@ function runArduino(src, horizonMs){
   const events = [], modes = {}, logs = [], pin = {};
   let t = 0, ops = 0, lineBuf = '';
   const STOP = {stop:true};
-  const tick = () => { if(++ops > 3e7) throw new Error(tr('err.loop')); };
+  const tick = () => { if(++ops > 2e6) throw new Error(tr('err.loop')); };
   const P = p => { const n = typeof p === 'string' && /^A\d$/.test(p) ? 14 + +p[1] : +p; return n; };
   const dW = (p,v) => { tick(); p = P(p); v = v ? 1 : 0; if(pin[p] !== v){ pin[p] = v; events.push({t, p, v}); } };
   const out = x => { lineBuf += String(x); if(lineBuf.length > 300) lineBuf = lineBuf.slice(0,300); };
@@ -595,10 +603,10 @@ function runArduino(src, horizonMs){
     digitalRead: p => { tick(); return pin[P(p)] || 0; },
     analogWrite: (p,v) => dW(p, v > 127),
     analogRead: () => 0,
-    delay: ms => { tick(); t += Math.max(0, +ms || 0); if(t > horizonMs) throw STOP; },
+    delay: ms => { tick(); const d = Math.max(0, +ms || 0); if(d > 0) ops = 0; t += d; if(t > horizonMs) throw STOP; },
     delayMicroseconds: us => { tick(); t += Math.max(0, +us || 0) / 1000; },
-    millis: () => { tick(); t += 1; if(t > horizonMs) throw STOP; return Math.floor(t); },
-    micros: () => { tick(); t += 0.05; if(t > horizonMs) throw STOP; return Math.floor(t*1000); },
+    millis: () => { tick(); ops = 0; t += 10; if(t > horizonMs) throw STOP; return Math.floor(t); },
+    micros: () => { tick(); ops = 0; t += 10; if(t > horizonMs) throw STOP; return Math.floor(t*1000); },
     Serial: { begin(){}, end(){}, print(x){ out(x); }, println(x){ if(x !== undefined) out(x); flush(); }, available:()=>0, read:()=>-1, write(x){ out(x); } },
     HIGH:1, LOW:0, OUTPUT:'OUTPUT', INPUT:'INPUT', INPUT_PULLUP:'INPUT_PULLUP', LED_BUILTIN:13,
     A0:14, A1:15, A2:16, A3:17, A4:18, A5:19, DEC:10, HEX:16, BIN:2, OCT:8,
@@ -673,7 +681,7 @@ function makeTimeline(events, roles, scale, horizon){
 const allowed = (s, side) => !!(s[side+'g'] || s[side+'y']);
 
 /* ---------- Analisi statica del ciclo ---------- */
-function fmt(sec){ sec = Math.round(sec); if(sec < 60) return sec + ' s'; const m = Math.floor(sec/60), s = sec % 60; return m + ' min ' + String(s).padStart(2,'0') + ' s'; }
+function fmt(sec){ sec = Math.round(sec); if(sec < 60) return sec + ' s'; if(sec >= 3600){ const h = Math.floor(sec/3600), mi = Math.floor(sec/60) % 60; return h + ' h' + (mi ? ' ' + String(mi).padStart(2,'0') + ' min' : ''); } const m = Math.floor(sec/60), s = sec % 60; return m + ' min ' + String(s).padStart(2,'0') + ' s'; }
 function intervals(segs, test){
   const out = []; let cur = null;
   for(const g of segs){ if(test(g.s)){ if(cur && Math.abs(cur[1]-g.t0) < 1e-6) cur[1] = g.t1; else { cur = [g.t0, g.t1]; out.push(cur); } } else cur = null; }
@@ -758,7 +766,7 @@ function makeSim(cfg, tl){
   sim.step = dt => {
     sim.t += dt;
     const L = tl.at(sim.t); sim.lights = L;
-    for(const sd of ['A','B']) while(sim.t >= sim.next[sd]){ spawn(sd); sim.next[sd] += expo(sd); }
+    for(const sd of ['A','B']) while(sim.t >= sim.next[sd]){ if(sim.veh[sd].length < QMAX) spawn(sd); sim.next[sd] += expo(sd); }
     for(const sd of ['A','B']){
       const arr = sim.veh[sd]; let q = 0;
       const g = L[sd+'g'], y = L[sd+'y'] && !g, r = L[sd+'r'];
@@ -817,7 +825,7 @@ function clockStr(t){ t = Math.floor(t); const h = Math.floor(t/3600), m = Math.
 
 const pinOpts = Array.from({length:20}, (_,i) => i < 14 ? String(i) : 'A' + (i-14));
 const DEF = {Ar:13, Ay:12, Ag:11, Br:10, By:9, Bg:8};
-for(const r of ROLES){ const sel = $('#pin-'+r); pinOpts.forEach((n,i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; sel.appendChild(o); }); sel.value = DEF[r]; sel.addEventListener('change', syncPinLabels); }
+for(const r of ROLES){ const sel = $('#pin-'+r); pinOpts.forEach((n,i) => { if(i < 4) return; const o = document.createElement('option'); o.value = i; o.textContent = n; sel.appendChild(o); }); sel.value = DEF[r]; sel.addEventListener('change', syncPinLabels); }
 function syncPinLabels(){ for(const r of ROLES) $('#P-'+r).textContent = pinOpts[+$('#pin-'+r).value]; }
 syncPinLabels();
 $('#rate').addEventListener('input', e => $('#o-rate').textContent = e.target.value);
@@ -825,7 +833,7 @@ $('#red').addEventListener('input', e => $('#o-red').textContent = e.target.valu
 
 function readCfg(){
   const roles = {}; for(const r of ROLES) roles[r] = +$('#pin-'+r).value;
-  return { roles, scale: +$('#scale').value, dur: +$('#dur').value * 60, rate: +$('#rate').value, red: +$('#red').value / 100, vmin: +$('#vmode').value, seed: (+$('#seed').value || 1) };
+  return { roles, scale: +$('#scale').value, dur: +$('#dur').value * 3600, rate: +$('#rate').value, red: +$('#red').value / 100, vmin: +$('#vmode').value, seed: 7 };
 }
 function applyAutoFromCode(src, quiet){
   const m = src.match(/SCAL[AE]\s*1\s*[:\/]\s*(\d+)/i);
@@ -855,6 +863,7 @@ function execute(autoplay = true){
   renderAnalysis();
   lastRun = run;
   if(!run.error && !tl.ev.length) log('e', tr('log.ledoff'));
+  chOff = 0; syncChScroll();
   sim = makeSim(cfg, tl); sim.step(0.0001);
   finished = false; $('#verdict').hidden = true; acc = 0;
   playing = autoplay; verdictState = null; setPauseLabel();
@@ -965,11 +974,10 @@ function drawRoad(now){
   rc.strokeStyle = css.mark; rc.lineWidth = 2; rc.setLineDash([10, 8]);
   rc.beginPath(); rc.moveTo(0, G.yM); rc.lineTo(G.xS - 4, G.yM); rc.moveTo(G.xE + 4, G.yM); rc.lineTo(W, G.yM); rc.stroke(); rc.setLineDash([]);
   rc.lineWidth = 4; rc.beginPath(); rc.moveTo(G.xS, G.yM + 1); rc.lineTo(G.xS, G.yM + h2); rc.moveTo(W - G.xS, G.yM - 1); rc.lineTo(W - G.xS, G.yM - h2); rc.stroke();
-  // cartello 30
-  const sx = W / 2, sy = Math.max(30, G.yM - G.bw - 58), sr = G.narrow ? 17 : 22;
-  rc.fillStyle = css.rail; rc.fillRect(sx - 1.5, sy + sr, 3, 14);
-  rc.beginPath(); rc.arc(sx, sy, sr, 0, 7); rc.fillStyle = '#fff'; rc.fill(); rc.lineWidth = sr * 0.24; rc.strokeStyle = '#C4302A'; rc.stroke();
-  rc.fillStyle = '#1D2228'; rc.font = `700 ${Math.round(sr * 0.95)}px "Barlow Condensed", "Arial Narrow", sans-serif`; rc.textBaseline = 'middle'; rc.fillText('30', sx, sy + 1); rc.textBaseline = 'alphabetic';
+  // cartelli 30 accanto ai semafori
+  const sr = G.narrow ? 13 : 17;
+  drawSign(G.xS - 26 - sr - 34, G.yM + h2 + 10 + sr + 2, sr);
+  drawSign(W - G.xS + 10 + 16 + sr + 16, G.yM - h2 - 52 - 10 + sr + 2, sr);
   // semafori
   const L = sim && sim.lights ? sim.lights : {};
   drawLight(G.xS - 26, G.yM + h2 + 10, 'A', L);
@@ -992,6 +1000,11 @@ function drawRoad(now){
   // etichette direzione
   rc.fillStyle = css.ink; rc.globalAlpha = .7; rc.font = '600 13px "Barlow Condensed", sans-serif'; rc.textAlign = 'left';
   rc.fillText(tr('cv.fromA'), 8, G.yM + h2 + 44); rc.textAlign = 'right'; rc.fillText(tr('cv.fromB'), W - 8, G.yM - h2 - 36); rc.globalAlpha = 1; rc.textAlign = 'center';
+}
+function drawSign(sx, sy, sr){
+  rc.fillStyle = css.rail; rc.fillRect(sx - 1.5, sy + sr, 3, 20);
+  rc.beginPath(); rc.arc(sx, sy, sr, 0, 7); rc.fillStyle = '#fff'; rc.fill(); rc.lineWidth = sr * 0.24; rc.strokeStyle = '#C4302A'; rc.stroke();
+  rc.fillStyle = '#1D2228'; rc.font = `700 ${Math.round(sr * 0.95)}px "Barlow Condensed", "Arial Narrow", sans-serif`; rc.textAlign = 'center'; rc.textBaseline = 'middle'; rc.fillText('30', sx, sy + 1); rc.textBaseline = 'alphabetic';
 }
 function drawLight(x, y, label, L){
   rc.fillStyle = '#1A1D21'; rc.beginPath(); rc.roundRect ? rc.roundRect(x, y, 16, 52, 4) : rc.rect(x, y, 16, 52); rc.fill();
@@ -1018,27 +1031,54 @@ function burst(x, y, now, cause){
 }
 
 /* ---------- Cronogramma ---------- */
+let chOff = 0;
+const chScroll = $('#chscroll'), chSpace = $('#chspace');
+function chWin(){ const w = +$('#chwin').value; const H = tl ? tl.horizon : 3600; return w && w < H ? w : H; }
+function syncChScroll(){
+  const H = tl ? tl.horizon : 3600, w = chWin();
+  chSpace.style.width = Math.max(1, chScroll.clientWidth * H / w) + 'px';
+  chOff = Math.max(0, Math.min(chOff, H - w));
+  const max = chScroll.scrollWidth - chScroll.clientWidth;
+  chScroll.scrollLeft = H > w ? chOff / (H - w) * max : 0;
+}
+chScroll.addEventListener('scroll', () => {
+  const H = tl ? tl.horizon : 3600, w = chWin(), max = chScroll.scrollWidth - chScroll.clientWidth;
+  chOff = max > 0 ? chScroll.scrollLeft / max * (H - w) : 0; drawChrono();
+});
+$('#chwin').addEventListener('change', () => { syncChScroll(); drawChrono(); });
+(() => { let drag = null;
+  chrono.addEventListener('pointerdown', e => { drag = {x: e.clientX, off: chOff}; chrono.setPointerCapture(e.pointerId); });
+  chrono.addEventListener('pointermove', e => { if(!drag) return; const w = chWin(), pxW = chrono.clientWidth - 52; chOff = drag.off - (e.clientX - drag.x) / pxW * w; syncChScroll(); drawChrono(); });
+  const end = () => { drag = null; }; chrono.addEventListener('pointerup', end); chrono.addEventListener('pointercancel', end);
+})();
+function hm(sec){ const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60; return h + ':' + String(m).padStart(2,'0'); }
 function drawChrono(){
   const [W, H] = fit(chrono, cc); cc.clearRect(0,0,W,H);
-  if(!ana || !ana.segs.length){ cc.fillStyle = css.muted; cc.font = '14px "Atkinson Hyperlegible", sans-serif'; cc.fillText(tr('ch.none'), 10, 30); return; }
-  const t0 = ana.startT, span = Math.min(tl.horizon - t0, ana.cyc ? ana.cyc * 1.6 : 600);
-  const left = 44, right = 8, top = 6, laneH = (H - 32 - top) / 6;
+  if(!ana || !ana.segs.length){ cc.fillStyle = css.muted; cc.font = '14px "Atkinson Hyperlegible", sans-serif'; cc.textAlign = 'left'; cc.fillText(tr('ch.none'), 10, 30); return; }
+  const span = chWin(), t0 = chOff, t1 = t0 + span;
+  const left = 44, right = 8, top = 12, laneH = (H - 34 - top) / 6;
   const X = t => left + (t - t0) / span * (W - left - right);
-  // zone tutto rosso
-  for(const c of ana.clear){ if(c.t0 > t0 + span) break; const a = X(Math.max(t0, c.t0)), b = X(Math.min(t0 + span, c.t1)); if(b <= a) continue;
+  for(const c of ana.clear){ if(c.t0 > t1) break; if(c.t1 < t0) continue; const a = X(Math.max(t0, c.t0)), b = X(Math.min(t1, c.t1)); if(b <= a) continue;
     cc.save(); cc.beginPath(); cc.rect(a, top, b - a, laneH * 6); cc.clip(); cc.strokeStyle = css.muted; cc.globalAlpha = .35; cc.lineWidth = 1;
-    for(let k = a - 200; k < b + 200; k += 7){ cc.beginPath(); cc.moveTo(k, top); cc.lineTo(k + laneH * 6, top + laneH * 6); cc.stroke(); } cc.restore(); }
+    for(let k = a - laneH * 6; k < b; k += 7){ cc.beginPath(); cc.moveTo(k, top); cc.lineTo(k + laneH * 6, top + laneH * 6); cc.stroke(); } cc.restore(); }
   const cols = {r:css['led-r'], y:css['led-y'], g:css['led-g']};
   ROLES.forEach((r, i) => {
-    const y = top + i * laneH + (i >= 3 ? 0 : 0);
+    const y = top + i * laneH;
     cc.fillStyle = css.muted; cc.font = '600 12px "JetBrains Mono", monospace'; cc.textAlign = 'left'; cc.fillText(r[0] + '·' + tr('ch.' + r[1]), 4, y + laneH * 0.7);
     cc.fillStyle = css['led-off']; cc.globalAlpha = .25; cc.fillRect(left, y + 3, W - left - right, laneH - 6); cc.globalAlpha = 1;
-    for(const g of ana.segs){ if(g.t0 > t0 + span) break; if(!g.s[r] || g.t1 < t0) continue; cc.fillStyle = cols[r[1]]; const a = X(Math.max(t0, g.t0)), b = X(Math.min(t0 + span, g.t1)); cc.fillRect(a, y + 3, Math.max(1, b - a), laneH - 6); }
+    cc.fillStyle = cols[r[1]];
+    for(const g of ana.segs){ if(g.t0 > t1) break; if(!g.s[r] || g.t1 < t0) continue; const a = X(Math.max(t0, g.t0)), b = X(Math.min(t1, g.t1)); cc.fillRect(a, y + 3, Math.max(1, b - a), laneH - 6); }
   });
   cc.strokeStyle = css.muted; cc.globalAlpha = .5; cc.beginPath(); cc.moveTo(left, top + laneH * 3); cc.lineTo(W - right, top + laneH * 3); cc.stroke(); cc.globalAlpha = 1;
-  const step = [10,15,30,60,120,300,600].find(s => span / s <= (W < 500 ? 5 : 9)) || 600;
+  if(sim){
+    cc.fillStyle = css.err;
+    for(const inc of sim.incidents){ if(inc.t < t0 || inc.t > t1) continue; const x = X(inc.t); cc.beginPath(); cc.moveTo(x - 5, 0); cc.lineTo(x + 5, 0); cc.lineTo(x, 9); cc.closePath(); cc.fill(); }
+    if(sim.t >= t0 && sim.t <= t1){ const x = X(sim.t); cc.strokeStyle = css.ink; cc.lineWidth = 1.5; cc.beginPath(); cc.moveTo(x, top); cc.lineTo(x, top + laneH * 6); cc.stroke(); cc.lineWidth = 1; }
+  }
+  const pxPer = (W - left - right) / span, minGap = W < 500 ? 70 : 60;
+  const step = [60,120,300,600,900,1800,3600,7200,10800,21600].find(st => st * pxPer >= minGap) || 21600;
   cc.fillStyle = css.muted; cc.font = '11px "JetBrains Mono", monospace'; cc.textAlign = 'center';
-  for(let s = 0; s <= span + 0.01; s += step){ const x = X(t0 + s); cc.fillRect(x, top + laneH * 6, 1, 4); cc.fillText(s >= 60 ? (s / 60) + ' min' : s + ' s', x, H - 8); }
+  for(let s0 = Math.ceil(t0 / step) * step; s0 <= t1 + 0.01; s0 += step){ const x = X(s0); cc.fillRect(x, top + laneH * 6, 1, 4); if(x > left + 12 && x < W - 18) cc.fillText(hm(s0), x, H - 10); }
 }
 
 /* ---------- Ciclo animazione ---------- */
@@ -1049,6 +1089,7 @@ function frame(ts){
     while(acc >= DT && n < 2000){ sim.step(DT); acc -= DT; n++; if(sim.t >= cfgCur.dur){ finish(); break; } } }
   drawRoad(ts);
   if((frameN++ & 3) === 0) updateStats();
+  if(playing && (frameN % 15) === 0) drawChrono();
   requestAnimationFrame(frame);
 }
 
@@ -1056,18 +1097,17 @@ function frame(ts){
 $('#run').addEventListener('click', () => execute(true));
 $('#pause').addEventListener('click', () => { if(!sim) return; if(finished){ execute(true); return; } playing = !playing; setPauseLabel(); });
 $('#restart').addEventListener('click', () => { if(!cfgCur) return execute(true); sim = makeSim(cfgCur, tl); sim.step(0.0001); finished = false; verdictState = null; renderVerdict(); playing = true; setPauseLabel(); consoleEl.querySelectorAll('.e,.w').forEach(n => n.remove()); updateStats(); });
-$('#skip').addEventListener('click', () => { if(!sim || finished) return; while(sim.t < cfgCur.dur) sim.step(DT); finish(); updateStats(); });
+$('#skip').addEventListener('click', () => { if(!sim || finished) return; if(!(lastRun && lastRun.error)) while(sim.t < cfgCur.dur) sim.step(DT); finish(); updateStats(); drawChrono(); });
 $('#example').addEventListener('change', e => { const v = e.target.value; if(!v) return; const src = EX()[v]; curEx = v; $('#code').value = src; e.target.value = '';
-  if(!/SCAL[AE]/i.test(src)) $('#scale').value = '1'; detectAndApply(src, true); execute(true); });
-$('#detect').addEventListener('click', () => detectAndApply($('#code').value, false));
+  if(!/SCAL[AE]/i.test(src)) $('#scale').value = '1'; execute(true); });
 $('#code').addEventListener('keydown', e => { if(e.key === 'Tab'){ e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); } });
-$('#code').addEventListener('paste', () => setTimeout(() => { curEx = null; const src = $('#code').value; $('#scale').value = '1'; applyAutoFromCode(src, true); detectAndApply(src, false); }, 0));
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+$('#code').addEventListener('paste', () => setTimeout(() => { curEx = null; const src = $('#code').value; $('#scale').value = '1'; applyAutoFromCode(src, true); }, 0));
+document.querySelectorAll('.tabs [role=tab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs [role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
   $('#tab-sim').hidden = b.dataset.tab !== 'sim'; $('#tab-hw').hidden = b.dataset.tab !== 'hw';
   if(b.dataset.tab === 'sim') setTimeout(drawChrono, 0);
 }));
-window.addEventListener('resize', () => drawChrono());
+window.addEventListener('resize', () => { syncChScroll(); drawChrono(); });
 
 function applyLang(lang){
   const prev = LANG; LANG = lang;
@@ -1086,7 +1126,6 @@ document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click
 $('#code').addEventListener('input', () => { curEx = null; });
 applyLang(LANG);
 $('#code').value = EX().wrong;
-detectAndApply(EX().wrong, true);
 const go = () => { execute(true); requestAnimationFrame(frame); };
 (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go, go);
 })();
