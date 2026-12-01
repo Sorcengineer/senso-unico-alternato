@@ -227,8 +227,6 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
         <div class="set">
           <label><span data-i18n="set.scale">Scala dei tempi nel codice</span>
             <select id="scale"><option value="1" data-i18n="sc1">1 s nel codice = 1 s reale</option><option value="10" data-i18n="sc10">1 s nel codice = 10 s reali (1:10)</option><option value="60" data-i18n="sc60">1 s nel codice = 1 min reale (1:60)</option></select></label>
-          <label><span data-i18n="set.dur">Durata simulazione</span>
-            <select id="dur"><option value="6" data-i18n="dur6">6 ore</option><option value="12" data-i18n="dur12">12 ore</option><option value="24" selected data-i18n="dur24">24 ore</option></select></label>
           <label><span><span data-i18n="set.rate">Veicoli in arrivo per lato:</span> <output id="o-rate">2</output>/min</span>
             <input type="range" id="rate" min="0.5" max="6" step="0.5" value="2"></label>
           <label><span><span data-i18n="set.red">Chi passa col rosso:</span> <output id="o-red">10</output>%</span>
@@ -390,7 +388,9 @@ const BRIDGE = 1000, APP = 60, EXIT = 60, VAPP = 30 / 3.6, DT = 0.1;
 /* Distanze realistiche: auto lunga 4,5 m, 2,5 m di spazio da ferme, distanza di sicurezza di 3 secondi in marcia
    (a 30 km/h: 4,5 + 2,5 + 25 = 32 m tra un muso e l'altro). Partenza graduale e frenata dolce. */
 const LEN = 4.5, S0 = 2.5, HW = 3.0, ACC = 1.5, DEC = 3.0;
-const QMAX = 60; // oltre questa coda le auto rinunciano (evita code infinite se i semafori non funzionano)
+const QMAX = 60;
+const DAY = 24 * 3600;   // il codice viene analizzato su 24 ore
+const PREVIEW = 600;     // si mostrano i primi 10 minuti, poi si salta alla fine // oltre questa coda le auto rinunciano (evita code infinite se i semafori non funzionano)
 const ROLES = ['Ar','Ay','Ag','Br','By','Bg'];
 
 /* ---------- Esempi ---------- */
@@ -502,7 +502,7 @@ it:{
  'chrono.note':'Le bande tratteggiate sono le fasi di <b>tutto rosso</b>, quando entrambi i semafori sono rossi. I triangoli rossi in alto segnano gli scontri. Scorri con la barra sotto il grafico o trascinando il grafico.','chrono.win':'Finestra','chrono.all':'tutto',
  'set.h':'Impostazioni','set.detect':'Rileva pin dal codice','pin.r':'Rosso','pin.y':'Giallo','pin.g':'Verde',
  'set.scale':'Scala dei tempi nel codice','sc1':'1 s nel codice = 1 s reale','sc10':'1 s nel codice = 10 s reali (1:10)','sc60':'1 s nel codice = 1 min reale (1:60)',
- 'set.dur':'Durata simulazione','dur6':'6 ore','dur12':'12 ore','dur24':'24 ore',
+ 
  'set.rate':'Veicoli in arrivo per lato:','set.red':'Chi passa col rosso:','set.vmode':'Velocità dei veicoli','v30':'Tutti a 30 km/h','v20':'Variabile 20–30 km/h','set.seed':'Traffico (seme casuale)',
  'set.note':'Imposta i pin usati nello sketch: i pin 0 e 1 (RX, TX) e 2 e 3 (interrupt) sono riservati. Il traffico è lo stesso per tutti, così i codici si confrontano a parità di condizioni. Dopo una modifica premi di nuovo <b>Esegui il codice</b>.',
  'err.loop':'Il programma esegue troppe operazioni senza far passare il tempo: c\'è forse un ciclo infinito senza delay()?',
@@ -530,7 +530,7 @@ en:{
  'chrono.note':'Hatched bands are the <b>all red</b> phases, when both lights are red. Red triangles at the top mark crashes. Scroll with the bar below the chart or by dragging the chart.','chrono.win':'Window','chrono.all':'all',
  'set.h':'Settings','set.detect':'Detect pins from code','pin.r':'Red','pin.y':'Yellow','pin.g':'Green',
  'set.scale':'Time scale in the code','sc1':'1 s in code = 1 s real','sc10':'1 s in code = 10 s real (1:10)','sc60':'1 s in code = 1 min real (1:60)',
- 'set.dur':'Simulation length','dur6':'6 hours','dur12':'12 hours','dur24':'24 hours',
+ 
  'set.rate':'Vehicles arriving per side:','set.red':'Red-light runners:','set.vmode':'Vehicle speed','v30':'All at 30 km/h','v20':'Mixed 20–30 km/h','set.seed':'Traffic (random seed)',
  'set.note':'Set the pins used in the sketch: pins 0 and 1 (RX, TX) and 2 and 3 (interrupts) are reserved. The traffic is the same for everyone, so sketches are compared under the same conditions. After a change, press <b>Run code</b> again.',
  'err.loop':'The program runs too many operations without letting time pass: is there an infinite loop without delay()?',
@@ -833,7 +833,7 @@ $('#red').addEventListener('input', e => $('#o-red').textContent = e.target.valu
 
 function readCfg(){
   const roles = {}; for(const r of ROLES) roles[r] = +$('#pin-'+r).value;
-  return { roles, scale: +$('#scale').value, dur: +$('#dur').value * 3600, rate: +$('#rate').value, red: +$('#red').value / 100, vmin: +$('#vmode').value, seed: 7 };
+  return { roles, scale: +$('#scale').value, dur: DAY, rate: +$('#rate').value, red: +$('#red').value / 100, vmin: +$('#vmode').value, seed: 7 };
 }
 function applyAutoFromCode(src, quiet){
   const m = src.match(/SCAL[AE]\s*1\s*[:\/]\s*(\d+)/i);
@@ -1086,7 +1086,7 @@ let frameN = 0;
 function frame(ts){
   const dtR = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
   if(playing && sim){ acc += dtR * +$('#speed').value; let n = 0;
-    while(acc >= DT && n < 2000){ sim.step(DT); acc -= DT; n++; if(sim.t >= cfgCur.dur){ finish(); break; } } }
+    while(acc >= DT && n < 2000){ sim.step(DT); acc -= DT; n++; if(sim.t >= PREVIEW){ jumpToEnd(); break; } } }
   drawRoad(ts);
   if((frameN++ & 3) === 0) updateStats();
   if(playing && (frameN % 15) === 0) drawChrono();
@@ -1097,7 +1097,8 @@ function frame(ts){
 $('#run').addEventListener('click', () => execute(true));
 $('#pause').addEventListener('click', () => { if(!sim) return; if(finished){ execute(true); return; } playing = !playing; setPauseLabel(); });
 $('#restart').addEventListener('click', () => { if(!cfgCur) return execute(true); sim = makeSim(cfgCur, tl); sim.step(0.0001); finished = false; verdictState = null; renderVerdict(); playing = true; setPauseLabel(); consoleEl.querySelectorAll('.e,.w').forEach(n => n.remove()); updateStats(); });
-$('#skip').addEventListener('click', () => { if(!sim || finished) return; if(!(lastRun && lastRun.error)) while(sim.t < cfgCur.dur) sim.step(DT); finish(); updateStats(); drawChrono(); });
+function jumpToEnd(){ if(!sim || finished) return; if(!(lastRun && lastRun.error)) while(sim.t < cfgCur.dur) sim.step(DT); finish(); updateStats(); drawChrono(); }
+$('#skip').addEventListener('click', jumpToEnd);
 $('#example').addEventListener('change', e => { const v = e.target.value; if(!v) return; const src = EX()[v]; curEx = v; $('#code').value = src; e.target.value = '';
   if(!/SCAL[AE]/i.test(src)) $('#scale').value = '1'; execute(true); });
 $('#code').addEventListener('keydown', e => { if(e.key === 'Tab'){ e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); } });
