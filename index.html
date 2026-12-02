@@ -49,6 +49,10 @@ h1{font-family:var(--f-display);font-weight:700;font-size:30px;letter-spacing:.0
 .tabs button[aria-selected="true"]{background:var(--accent-ink);color:var(--accent)}
 main{padding-block:16px 40px}
 .stage{background:var(--grass);border-radius:6px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.gameover{position:absolute;left:0;right:0;top:0;height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(18,20,24,.74);color:#fff;text-align:center;cursor:pointer;padding:16px}
+.gameover b{font:700 clamp(48px,10vw,96px)/1 var(--f-display);letter-spacing:.06em;color:#FF3B30;text-shadow:0 3px 0 #000,0 0 24px rgba(255,59,48,.6)}
+.gameover span{font:600 clamp(18px,3vw,26px) var(--f-display);letter-spacing:.04em}
+.gameover small{font-size:12px;opacity:.7;margin-top:6px}
 #road{display:block;width:100%;height:330px}
 .ledbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line)}
 .ledgrp{display:flex;align-items:center;gap:10px}
@@ -152,6 +156,7 @@ pre.js{font:12px/1.5 var(--f-mono);background:var(--code-bg);border:1px solid va
 <section id="tab-sim">
   <div class="stage">
     <canvas id="road" data-i18n-aria="aria.road" aria-label="Simulazione del ponte con i veicoli"></canvas>
+    <div class="gameover" id="gameover" hidden><b>GAME OVER</b><span id="go-sub"></span><small data-i18n="go.close">clic per chiudere</small></div>
     <div class="ledbar">
       <div class="ledgrp"><b data-i18n="led.A">Semaforo A</b>
         <div class="led r" id="L-Ar"><i></i><span id="P-Ar">13</span></div>
@@ -390,6 +395,7 @@ const BRIDGE = 1000, APP = 60, EXIT = 60, VAPP = 30 / 3.6, DT = 0.1;
 const LEN = 4.5, S0 = 2.5, HW = 3.0, ACC = 1.5, DEC = 3.0;
 const QMAX = 60;
 const DAY = 24 * 3600;   // il codice viene analizzato su 24 ore
+const VIS = 100;         // chi sta per entrare vede le auto in arrivo solo negli ultimi 100 m del ponte
 const PREVIEW = 600;     // si mostrano i primi 10 minuti, poi si salta alla fine // oltre questa coda le auto rinunciano (evita code infinite se i semafori non funzionano)
 const ROLES = ['Ar','Ay','Ag','Br','By','Bg'];
 
@@ -513,6 +519,7 @@ it:{
  'log.ledoff':'I LED dei semafori non si accendono mai. Controlla che i pin nelle Impostazioni corrispondano a quelli del codice.',
  'log.crash':'{t}  Scontro frontale a {x} m da A ({n} veicoli bloccati sul ponte) — ','log.crashCycle':'entrambi entrati regolarmente: il ciclo non lascia sgomberare il ponte.','log.crashRed':'un veicolo è entrato col rosso.',
  'log.end':'Fine simulazione.',
+ 'go.sub':'Il tuo ponte è durato {d}','go.close':'clic per chiudere',
  'v.code':'⚠ Il codice non funziona. Guarda la console per i dettagli.','v.led':'⚠ I LED dei semafori non si accendono mai. Guarda la console per i dettagli.',
  'v.err':'✗ Ciclo non sicuro: {n} scontri frontali tra veicoli entrati regolarmente.','v.errRed':' Altri {n} per passaggi col rosso.',
  'v.none':'⚠ Nessuno scontro, ma nessun veicolo è riuscito ad attraversare il ponte.',
@@ -541,6 +548,7 @@ en:{
  'log.ledoff':'The traffic light LEDs never turn on. Check that the pins in the code match the ones in Settings.',
  'log.crash':'{t}  Head-on crash {x} m from A ({n} vehicles stuck on the bridge) — ','log.crashCycle':'both entered legally: the cycle does not leave time to clear the bridge.','log.crashRed':'a vehicle entered on red.',
  'log.end':'Simulation finished.',
+ 'go.sub':'Your bridge lasted {d}','go.close':'click to close',
  'v.code':'⚠ The code does not work. Check the console for details.','v.led':'⚠ The traffic light LEDs never turn on. Check the console for details.',
  'v.err':'✗ Unsafe cycle: {n} head-on crashes between vehicles that entered legally.','v.errRed':' {n} more caused by red-light runners.',
  'v.none':'⚠ No crashes, but no vehicle managed to cross the bridge.',
@@ -786,6 +794,10 @@ function makeSim(cfg, tl){
           if(!ok && c.runner && (r || y)){ ok = true; how = 'rosso'; }
           if(!ok && !g && !y && !r && c.runner){ ok = true; how = 'rosso'; }
           c._how = how;
+          if(ok && c.pos > -30){
+            const os = sd === 'A' ? 'B' : 'A';
+            for(const o of sim.veh[os]){ if(o.entered && o.pos > BRIDGE - VIS && o.pos <= BRIDGE + LEN){ ok = false; break; } }
+          }
           if(!ok){ vmax = Math.min(vmax, Math.sqrt(Math.max(0, 2 * DEC * -c.pos))); hard = Math.min(hard, 0); }
         }
         const nv = Math.max(0, Math.min(c.cv + ACC * dt, vmax));
@@ -806,6 +818,7 @@ function makeSim(cfg, tl){
           let n = 0;
           for(const sd of ['A','B']) for(const c of sim.veh[sd]) if(!c.crash && c.pos > 0 && c.pos <= BRIDGE){ c.crash = true; c.clearAt = sim.t + 20; n++; }
           sim.incidents.push({t: sim.t, x: a.pos, cause, until: sim.t + 20, n});
+          if(cause === 'ciclo' && !sim.gameOver) sim.gameOver = {t: sim.t};
           log((cause === 'ciclo' ? 'e' : 'w'), tr('log.crash', {t: clockStr(sim.t), x: Math.round(a.pos), n}) + (cause === 'ciclo' ? tr('log.crashCycle') : tr('log.crashRed')));
           break;
         } } }
@@ -919,6 +932,15 @@ function renderVerdict(){
   else if(st.k === 'none'){ v.className = 'verdict warn'; v.textContent = tr('v.none'); }
   else { v.className = 'verdict ok'; v.textContent = tr('v.ok', {n: st.tot, d: fmt(cfgCur.dur)}) + (st.nr ? tr('v.okRed', {n: st.nr}) : ''); }
 }
+let goSim = null, goClosed = false;
+function renderGameOver(){
+  const el = $('#gameover');
+  if(sim !== goSim){ goSim = sim; goClosed = false; }
+  const show = !!(sim && sim.gameOver && !goClosed);
+  if(show) $('#go-sub').textContent = tr('go.sub', {d: fmt(sim.gameOver.t)});
+  if(el.hidden === show) el.hidden = !show;
+}
+$('#gameover').addEventListener('click', () => { goClosed = true; renderGameOver(); });
 function setPauseLabel(){ $('#pause').textContent = playing ? tr('btn.pause') : tr('btn.resume'); }
 
 /* ---------- Disegno strada ---------- */
@@ -1088,6 +1110,7 @@ function frame(ts){
   if(playing && sim){ acc += dtR * +$('#speed').value; let n = 0;
     while(acc >= DT && n < 2000){ sim.step(DT); acc -= DT; n++; if(sim.t >= PREVIEW){ jumpToEnd(); break; } } }
   drawRoad(ts);
+  renderGameOver();
   if((frameN++ & 3) === 0) updateStats();
   if(playing && (frameN % 15) === 0) drawChrono();
   requestAnimationFrame(frame);
@@ -1121,7 +1144,7 @@ function applyLang(lang){
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   const code = $('#code');
   if(prev !== lang && curEx && code.value === (prev === 'en' ? EX_EN : EX_IT)[curEx]) code.value = EX()[curEx];
-  setPauseLabel(); renderVerdict(); drawChrono();
+  setPauseLabel(); renderVerdict(); renderGameOver(); drawChrono();
 }
 document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
 $('#code').addEventListener('input', () => { curEx = null; });
