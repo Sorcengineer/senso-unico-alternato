@@ -21,7 +21,7 @@ Paste an Arduino sketch, press **Run**, and watch what happens: cars arrive, que
 - Collisions are split into *caused by the light cycle* and *caused by red-light runners*
 - LED timing diagram, like a logic analyzer
 - Same traffic for every run, so different sketches can be compared fairly
-- Each sketch is tested over 24 hours: the first 10 minutes are shown, then the simulation jumps to the end
+- Each sketch is tested over 24 hours of traffic
 - Scrollable LED timing diagram for the whole day
 - Single HTML file: works offline, no installation
 
@@ -60,7 +60,7 @@ Si incolla uno sketch Arduino, si preme **Esegui** e si osserva cosa succede: le
 - Scontri divisi tra *colpa del ciclo semaforico* e *colpa di chi passa col rosso*
 - Cronogramma dei LED, come un analizzatore logico
 - Traffico identico a ogni prova, per confrontare codici diversi alle stesse condizioni
-- Ogni sketch viene provato su 24 ore: si vedono i primi 10 minuti, poi la simulazione salta alla fine
+- Ogni sketch viene provato su 24 ore di traffico
 - Cronogramma dei LED da scorrere per tutta la giornata
 - Un solo file HTML: funziona anche offline, senza installare nulla
 

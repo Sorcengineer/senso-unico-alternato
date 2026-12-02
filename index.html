@@ -396,7 +396,7 @@ const LEN = 4.5, S0 = 2.5, HW = 3.0, ACC = 1.5, DEC = 3.0;
 const QMAX = 60;
 const DAY = 24 * 3600;   // il codice viene analizzato su 24 ore
 const VIS = 100;         // chi sta per entrare vede le auto in arrivo solo negli ultimi 100 m del ponte
-const PREVIEW = 600;     // si mostrano i primi 10 minuti, poi si salta alla fine // oltre questa coda le auto rinunciano (evita code infinite se i semafori non funzionano)
+// oltre questa coda le auto rinunciano (evita code infinite se i semafori non funzionano)
 const ROLES = ['Ar','Ay','Ag','Br','By','Bg'];
 
 /* ---------- Esempi ---------- */
@@ -1108,7 +1108,7 @@ let frameN = 0;
 function frame(ts){
   const dtR = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
   if(playing && sim){ acc += dtR * +$('#speed').value; let n = 0;
-    while(acc >= DT && n < 2000){ sim.step(DT); acc -= DT; n++; if(sim.t >= PREVIEW){ jumpToEnd(); break; } } }
+    while(acc >= DT && n < 2000){ sim.step(DT); acc -= DT; n++; if(sim.t >= cfgCur.dur){ finish(); drawChrono(); break; } } }
   drawRoad(ts);
   renderGameOver();
   if((frameN++ & 3) === 0) updateStats();
